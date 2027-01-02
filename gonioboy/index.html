@@ -1,0 +1,196 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<meta name="robots" content="noindex">
+<title>gonioboy — 화면 위에서, 각도를 잰다</title>
+<meta name="description" content="어떤 앱 화면 위에서든 점을 찍어 각도를 재는 macOS·Windows 오버레이 각도기. 3점 각도, 두 선분(Cobb), 수직 기준선.">
+<link rel="icon" href="icon.png">
+<style>
+:root{
+  --bg:#07090c;--bg2:#0e1116;--paper:#f3f1ec;--ink:#171a20;--white:#fff;
+  --accent:#ffcf3d;--accent-deep:#b8860b;--line:rgba(255,255,255,.12);--line-dark:rgba(0,0,0,.12);
+}
+*{box-sizing:border-box;margin:0;padding:0}
+html{scroll-behavior:smooth}
+body{font-family:-apple-system,BlinkMacSystemFont,"Apple SD Gothic Neo","Pretendard","Helvetica Neue",Arial,sans-serif;background:var(--bg);color:var(--white);-webkit-font-smoothing:antialiased;line-height:1.6;overflow-x:hidden;word-break:keep-all}
+a{color:inherit;text-decoration:none}
+img{display:block;max-width:100%;height:auto}
+
+nav{position:fixed;top:0;left:0;right:0;z-index:50;display:flex;align-items:center;justify-content:space-between;padding:14px 26px;background:rgba(7,9,12,.72);backdrop-filter:blur(10px);border-bottom:1px solid var(--line)}
+nav .brand{font-weight:600;letter-spacing:.2em;font-size:.85rem;display:flex;align-items:center;gap:10px}
+nav .brand img{width:24px;height:24px;border-radius:6px}
+nav .links{display:flex;gap:22px;font-size:.8rem;font-weight:500}
+nav .links a{opacity:.75}nav .links a:hover{opacity:1}
+@media(max-width:820px){nav .links{display:none}}
+
+section{padding:104px 24px 88px;display:flex;flex-direction:column;align-items:center;text-align:center}
+section.dark2{background:var(--bg2)}
+section.light{background:var(--paper);color:var(--ink)}
+.eyebrow{font-size:.76rem;letter-spacing:.28em;text-transform:uppercase;font-weight:600;color:var(--accent);margin-bottom:12px}
+.light .eyebrow{color:var(--accent-deep)}
+h1{font-size:clamp(2.4rem,6.4vw,4.8rem);font-weight:600;letter-spacing:-.02em;line-height:1.08}
+h2{font-size:clamp(1.7rem,3.8vw,2.7rem);font-weight:600;letter-spacing:-.015em;line-height:1.15}
+.sub{font-size:clamp(1rem,1.5vw,1.15rem);opacity:.8;margin-top:14px;max-width:680px}
+.meta{margin-top:16px;font-size:.82rem;letter-spacing:.03em;opacity:.55}
+
+#hero{padding-top:128px}
+.shot{margin-top:40px;width:100%;max-width:1120px;border-radius:14px;overflow:hidden;border:1px solid var(--line);box-shadow:0 40px 80px rgba(0,0,0,.55);background:#0b0d10}
+.light .shot{border-color:var(--line-dark);box-shadow:0 30px 60px rgba(0,0,0,.22)}
+.shot a{display:block}
+figcaption{font-size:.78rem;opacity:.55;margin-top:12px;max-width:900px}
+
+.row{display:grid;grid-template-columns:minmax(0,6fr) minmax(0,6fr);gap:44px;align-items:center;max-width:1180px;width:100%;text-align:left}
+.row.flip .txt{order:2}
+.row .shot{margin-top:0}
+.row .eyebrow{margin-bottom:10px}
+.row p.lead{margin-top:14px;opacity:.82}
+.list{margin-top:18px;display:grid;gap:10px;font-size:.96rem}
+.list li{list-style:none;display:flex;gap:12px;align-items:flex-start;opacity:.9}
+.list li::before{content:"";flex:none;width:7px;height:7px;border-radius:50%;background:var(--accent);margin-top:10px}
+.light .list li::before{background:var(--accent-deep)}
+.steps{margin-top:18px;display:grid;gap:10px;font-size:.96rem;counter-reset:s}
+.steps li{list-style:none;display:flex;gap:12px;align-items:flex-start;opacity:.9}
+.steps li::before{counter-increment:s;content:counter(s);flex:none;width:22px;height:22px;border-radius:50%;background:var(--accent);color:#1a1200;font-weight:700;font-size:.78rem;display:flex;align-items:center;justify-content:center;margin-top:3px}
+.light .steps li::before{background:var(--accent-deep);color:#fff}
+
+.pair{display:grid;grid-template-columns:1fr 1fr;gap:18px;max-width:1180px;width:100%;margin-top:40px}
+.pair.four{grid-template-columns:repeat(4,1fr);max-width:1180px}
+.pair .shot{margin-top:0}
+.pair figure{text-align:left}
+.pair figcaption{opacity:.7;font-size:.86rem}
+@media(max-width:900px){.row{grid-template-columns:1fr;gap:26px}.row.flip .txt{order:0}.pair,.pair.four{grid-template-columns:1fr 1fr}}
+@media(max-width:560px){.pair,.pair.four{grid-template-columns:1fr}}
+
+.chips{display:flex;flex-wrap:wrap;gap:8px;margin-top:20px}
+.chip{font-size:.74rem;font-weight:600;letter-spacing:.04em;padding:5px 11px;border-radius:999px;border:1px solid var(--line);opacity:.85}
+.light .chip{border-color:var(--line-dark)}
+.chip.hot{border-color:var(--accent);color:var(--accent)}
+.light .chip.hot{border-color:var(--accent-deep);color:var(--accent-deep)}
+kbd{font-family:inherit;font-size:.82em;font-weight:600;padding:1px 7px;border-radius:5px;background:rgba(255,255,255,.1);border:1px solid rgba(255,255,255,.18)}
+.light kbd{background:rgba(0,0,0,.06);border-color:rgba(0,0,0,.14)}
+
+.cards{display:grid;grid-template-columns:repeat(3,1fr);gap:16px;max-width:1080px;width:100%;margin-top:40px;text-align:left}
+.card{padding:22px;border-radius:12px;background:rgba(255,255,255,.05);border:1px solid var(--line)}
+.light .card{background:rgba(0,0,0,.035);border-color:var(--line-dark)}
+.card h4{font-size:1rem;margin-bottom:6px}
+.card p{font-size:.88rem;opacity:.75}
+@media(max-width:860px){.cards{grid-template-columns:1fr}}
+
+.spec{max-width:860px;width:100%;margin-top:34px;text-align:left;border-top:1px solid var(--line-dark)}
+.spec div{display:grid;grid-template-columns:170px 1fr;gap:18px;padding:15px 4px;border-bottom:1px solid var(--line-dark);font-size:.93rem}
+.spec dt{opacity:.55;font-size:.78rem;letter-spacing:.1em;padding-top:3px}
+@media(max-width:560px){.spec div{grid-template-columns:1fr;gap:4px}}
+
+.notes{max-width:860px;width:100%;margin-top:30px;text-align:left;display:grid;gap:10px;font-size:.93rem}
+.notes li{list-style:none;padding-left:18px;position:relative;opacity:.85}
+.notes li::before{content:"";position:absolute;left:0;top:11px;width:7px;height:7px;border-radius:50%;background:var(--accent-deep)}
+
+.panelshot{max-width:300px;margin:0 auto;border-radius:12px;overflow:hidden;box-shadow:0 30px 60px rgba(0,0,0,.25);border:1px solid var(--line-dark)}
+
+footer{background:#000;color:rgba(255,255,255,.5);font-size:.76rem;text-align:center;padding:38px 24px;line-height:1.8}
+</style>
+</head>
+<body>
+
+<nav>
+  <a class="brand" href="#hero"><img src="icon.png" alt="">gonioboy</a>
+  <div class="links">
+    <a href="#modes">측정 방식</a><a href="#perp">수직 기준선</a><a href="#acute">예각 표시</a><a href="#workflow">쓰는 법</a><a href="#spec">사양</a>
+  </div>
+</nav>
+
+<section id="hero">
+  <div class="eyebrow">Screen overlay goniometer · macOS &amp; Windows</div>
+  <h1>화면 위에서, 각도를 잰다.</h1>
+  <p class="sub">PACS든 논문 PDF든 영상 뷰어든, 지금 보고 있는 화면 위에 투명한 자를 덮고 점을 찍습니다. 3점 각도, 두 선분(Cobb) 각도, 그리고 선분에 수직인 기준선까지. 영상을 따로 열거나 내보낼 필요가 없습니다.</p>
+  <div class="meta">v1.9 · macOS 12 이상 · Windows판 v1.4 · 연구·교육용</div>
+  <figure class="shot"><a href="hero.jpg"><img src="hero.jpg" alt="boneboy로 연 팔꿈치 CT 위에 gonioboy가 떠 있는 화면. 3점 각도 하나가 고정돼 있고 두 선분 측정이 진행 중이며, 오른쪽 위에 컨트롤 창이 있다" width="1800" height="1057"></a></figure>
+  <figcaption>다른 앱(boneboy) 화면 위에 gonioboy를 띄운 모습. 노란 테두리가 "측정 중" 표시이고, 오른쪽 위 작은 창이 컨트롤 창입니다. 3점 각도 하나는 고정됐고, 두 선분 측정은 네 번째 점을 찍기 전입니다. 뼈 그림은 공개 CT입니다.</figcaption>
+</section>
+
+<section id="modes" class="dark2">
+  <div class="eyebrow">Two ways to measure</div>
+  <h2>점 세 개, 또는 선분 두 개.</h2>
+  <p class="sub">컨트롤 창에서 방식을 고르고 "측정 시작"을 누르면 커서가 십자선으로 바뀝니다. 찍는 동안 각도가 실시간으로 따라오고, 마지막 점에서 선이 굵어지며 고정됩니다.</p>
+  <div class="pair">
+    <figure><div class="shot"><a href="vertex.jpg"><img src="vertex.jpg" alt="팔꿈치 중심을 꼭짓점으로 상완골 축과 척골 축을 찍어 5.2°가 표시된 3점 각도" width="520" height="900" loading="lazy"></a></div><figcaption><strong>3점 각도</strong> — ① 꼭짓점 → ② 기준선 끝 → ③ 측정선 끝. 꼭짓점에 호와 각도 라벨이 남습니다.</figcaption></figure>
+    <figure><div class="shot"><a href="cobb.jpg"><img src="cobb.jpg" alt="상완골 간부와 척골 간부에 선분을 하나씩 그어 10.1°가 표시된 두 선분 각도" width="520" height="900" loading="lazy"></a></div><figcaption><strong>두 선분 (Cobb)</strong> — 선분 1 두 점 → 선분 2 두 점. 두 선분이 화면 안에서 만나면 교점까지 점선으로 이어 주고 거기에 호를 그립니다.</figcaption></figure>
+  </div>
+</section>
+
+<section id="perp" class="light">
+  <div class="row">
+    <div class="txt">
+      <div class="eyebrow">Perpendicular reference</div>
+      <h2>선분을 긋고, 거기에 수직인 선을 기준으로.</h2>
+      <p class="lead">관절면이나 골단판처럼 "이 선에 수직인 축"과 비교하고 싶을 때가 많습니다. 기준 선분의 둘째 점을 <kbd>⌘</kbd>를 누른 채 찍으면(Windows는 <kbd>Ctrl</kbd>) 그 선분은 수직선을 세우는 용도로만 쓰이고, 다음 점을 지나는 수직선이 진짜 기준선이 됩니다.</p>
+      <ol class="steps">
+        <li>기준 선분의 첫 점을 찍고, 둘째 점을 <kbd>⌘</kbd>클릭</li>
+        <li>수직선이 지날 점을 찍기 — 찍기 전엔 마우스를 따라 미리보기가 뜨고, 수선의 발에 ㄱ자 직각 표시가 붙습니다</li>
+        <li>3점 방식이면 그 점이 꼭짓점이 되어 측정선 끝 한 점만 더, 두 선분 방식이면 선분 2 두 점을 더 찍습니다</li>
+      </ol>
+      <p class="lead"><kbd>⌘</kbd>를 누르면 돋보기도 같이 뜨므로 정밀하게 찍기에 오히려 좋습니다. <kbd>⌘</kbd> 없이 찍으면 원래 방식 그대로입니다.</p>
+    </div>
+    <figure class="shot"><a href="cobb_perp.jpg"><img src="cobb_perp.jpg" alt="원위 상완골 관절선을 따라 그은 기준 선분에 수직선을 세우고 척골 축과의 각도 13.2°를 표시한 화면" width="520" height="900" loading="lazy"></a></figure>
+  </div>
+  <div class="pair four">
+    <figure><div class="shot"><a href="cmd_hint.jpg"><img src="cmd_hint.jpg" alt="첫 점을 찍고 ⌘를 누른 상태. 커서 옆에 '⌘클릭 = 수직 기준선' 안내가 뜬다" width="520" height="900" loading="lazy"></a></div><figcaption>첫 점을 찍고 <kbd>⌘</kbd>를 누르면 안내가 뜹니다.</figcaption></figure>
+    <figure><div class="shot"><a href="perp_preview.jpg"><img src="perp_preview.jpg" alt="기준 선분 위로 마우스를 움직이면 수직선 미리보기가 점선으로 따라오고 '수직선 지날 점' 라벨이 뜬다" width="520" height="900" loading="lazy"></a></div><figcaption>수직선 미리보기. 마우스를 따라 움직입니다.</figcaption></figure>
+    <figure><div class="shot"><a href="cobb_perp.jpg"><img src="cobb_perp.jpg" alt="두 선분 방식의 수직 기준선 측정 완료 화면, 13.2°" width="520" height="900" loading="lazy"></a></div><figcaption>두 선분 방식: 수직선 ↔ 선분 2 (5클릭).</figcaption></figure>
+    <figure><div class="shot"><a href="vertex_perp.jpg"><img src="vertex_perp.jpg" alt="3점 방식의 수직 기준선 측정 완료 화면, 수직선이 지나는 점이 꼭짓점이 되어 7.7°" width="520" height="900" loading="lazy"></a></div><figcaption>3점 방식: 수직선이 지나는 점이 꼭짓점 (4클릭).</figcaption></figure>
+  </div>
+</section>
+
+<section id="acute" class="dark2">
+  <div class="eyebrow">Always the acute angle</div>
+  <h2>어느 쪽으로 찍어도, 화면엔 예각.</h2>
+  <p class="sub">같은 두 축을 반대 순서로 찍으면 수학적으로는 5°와 175°가 나옵니다. 화면 라벨은 늘 90° 이하의 값을 보여 주고, 둔각이면 한쪽 선을 점선으로 연장해 그 사이에 호를 그립니다. 컨트롤 창에는 "예각 / 둔각" 두 값을 같이 적어 둡니다.</p>
+  <div class="pair">
+    <figure><div class="shot"><a href="vertex.jpg"><img src="vertex.jpg" alt="상완골 축과 척골 축 사이 3점 각도, 5.2°" width="520" height="900" loading="lazy"></a></div><figcaption>꼭짓점에서 위(상완골)와 아래(척골)로 — 5.2°.</figcaption></figure>
+    <figure><div class="shot"><a href="vertex_obtuse.jpg"><img src="vertex_obtuse.jpg" alt="측정선을 요골 쪽 반대 방향으로 찍어 둔각이 되었지만 라벨은 예각 12.9°를 보여 주고 연장선에 호가 걸린 화면" width="520" height="900" loading="lazy"></a></div><figcaption>측정선을 반대 방향으로 찍은 경우. 라벨은 그대로 예각, 호는 연장선 쪽에 걸립니다.</figcaption></figure>
+  </div>
+</section>
+
+<section id="workflow" class="light">
+  <div class="row flip">
+    <div class="txt">
+      <div class="eyebrow">In the clinic</div>
+      <h2>잠깐 멈추고, 화면을 넘기고, 이어서 잽니다.</h2>
+      <p class="lead">PACS를 스크롤하거나 다음 영상으로 넘기려면 측정을 잠깐 멈춰야 합니다. 멈춰도 찍어 둔 점과 선은 화면에 그대로 남습니다.</p>
+      <ul class="list">
+        <li><strong>중지</strong>: 우클릭 · <kbd>Space</kbd> · 컨트롤 창 클릭. 선분 1만 긋고 멈춘 뒤 화면을 조작하고, 다시 시작해 선분 2를 이어 그을 수 있습니다</li>
+        <li><strong>수정</strong>: 고정된 측정의 점을 끌면 각도가 다시 계산됩니다. 각도 라벨도 끌어서 옮길 수 있습니다</li>
+        <li><strong>취소</strong>: <kbd>ESC</kbd> 진행 중인 점 취소 · <kbd>⌘Z</kbd> 마지막 측정 취소 · 전체 지우기 · 잠시 숨기기</li>
+        <li><strong>돋보기</strong>: <kbd>⌘</kbd>를 누르고 있으면 커서 주변이 2.5배로 보입니다 (macOS는 화면 기록 권한 한 번 허용)</li>
+        <li><strong>멀티 모니터</strong>: 모니터마다 오버레이가 덮이고 측정 데이터는 공유됩니다</li>
+        <li><strong>원격 접속</strong>: 키보드가 안 넘어가는 환경을 위해 마우스만으로 모든 조작이 됩니다</li>
+        <li>선 색과 두께는 컨트롤 창에서. "항상 위에 고정"을 끄면 보통 창처럼 뒤로 보낼 수 있습니다</li>
+      </ul>
+    </div>
+    <figure class="panelshot"><img src="panel.png" alt="gonioboy 컨트롤 창: 예각/둔각 읽기, 방식 선택, 측정 시작, 항상 위에 고정, 선 색과 두께, 숨기기·지우기·취소 버튼, 조작 안내" width="560" height="1096" loading="lazy"></figure>
+  </div>
+</section>
+
+<section id="spec" class="light" style="padding-top:20px">
+  <div class="eyebrow">Specification</div>
+  <h2>사양</h2>
+  <dl class="spec">
+    <div><dt>플랫폼</dt><dd>macOS 12 이상 (Intel · Apple Silicon, AppKit 단일 파일) · Windows 10/11 x64 (단일 exe, 설치·런타임 불필요)</dd></div>
+    <div><dt>권한</dt><dd>없음. 돋보기를 쓸 때만 macOS 화면 기록 권한을 한 번 허용합니다</dd></div>
+    <div><dt>데이터</dt><dd>아무것도 저장하거나 전송하지 않습니다. 측정값은 화면에만 남고 앱을 끄면 사라집니다</dd></div>
+    <div><dt>측정 방식</dt><dd>3점 각도 · 두 선분(Cobb) · 수직 기준선(두 방식 모두, <kbd>⌘</kbd>/<kbd>Ctrl</kbd>+클릭)</dd></div>
+    <div><dt>표시</dt><dd>화면 라벨은 예각, 컨트롤 창은 예각 / 둔각. 소수점 한 자리</dd></div>
+    <div><dt>버전</dt><dd>macOS v1.9 · Windows v1.4 (2026-11-04)</dd></div>
+    <div><dt>만든 곳</dt><dd>dolmaro technica · @dr_dolmaro</dd></div>
+  </dl>
+  <ul class="notes">
+    <li>이 페이지의 뼈 그림은 공개 팔꿈치 CT를 boneboy로 3D 렌더링한 것이며, 그 위의 측정선은 gonioboy의 실제 그리기 코드로 그렸습니다. 환자 영상은 쓰지 않았습니다.</li>
+    <li>연구·교육용 도구입니다. 의료기기가 아니며, 진단이나 치료 결정의 근거로 쓰지 않습니다.</li>
+  </ul>
+</section>
+
+<footer>gonioboy · dolmaro technica · @dr_dolmaro<br>연구·교육용 — 의료기기가 아닙니다</footer>
+</body>
+</html>
